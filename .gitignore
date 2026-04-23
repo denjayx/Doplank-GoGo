@@ -1,0 +1,15 @@
+# === Xcode ===
+*.xcuserdata/
+*.xcworkspace/
+DerivedData/
+build/
+
+# === Reference Code (jangan masuk repo) ===
+DoplankGoGo/CoreRef/
+
+# === Planning Docs di root (bukan bagian dari app) ===
+*.md
+!README.md
+
+# === OS Files ===
+.DS_Store

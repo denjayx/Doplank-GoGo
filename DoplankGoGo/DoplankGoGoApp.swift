@@ -11,7 +11,9 @@ import SwiftUI
 struct DoplankGoGoApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            HomeView()
+				.preferredColorScheme(.dark)
         }
+
     }
 }
