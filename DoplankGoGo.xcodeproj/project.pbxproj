@@ -10,9 +10,41 @@
 		98455B822F99BD4B0016ADE5 /* DoplankGoGo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DoplankGoGo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		98455CDC2F9A142E0016ADE5 /* Exceptions for "DoplankGoGo" folder in "DoplankGoGo" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CoreRef/Extensions.swift,
+				CoreRef/Feedback/CalibrationCase.swift,
+				CoreRef/Feedback/FeedbackFrame.swift,
+				CoreRef/Feedback/FormMistakeType.swift,
+				CoreRef/Feedback/JointMetrics.swift,
+				CoreRef/Feedback/MetricCalculator.swift,
+				CoreRef/Feedback/MistakeDetector.swift,
+				CoreRef/Feedback/MistakePriorityResolver.swift,
+				CoreRef/Feedback/PoseDebugLogger.swift,
+				CoreRef/Feedback/ThresholdProfile.swift,
+				CoreRef/Feedback/VoiceCoach.swift,
+				CoreRef/Models.swift,
+				CoreRef/Session/StartStopDetector.swift,
+				CoreRef/Session/TimerController.swift,
+				CoreRef/Session/TrackingState.swift,
+				CoreRef/Theme.swift,
+				CoreRef/Tracking/FrameBuilder.swift,
+				CoreRef/Tracking/FrameValidator.swift,
+				CoreRef/Tracking/PoseSmoother.swift,
+				CoreRef/Tracking/SideNormalizer.swift,
+			);
+			target = 98455B812F99BD4B0016ADE5 /* DoplankGoGo */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		98455B842F99BD4B0016ADE5 /* DoplankGoGo */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				98455CDC2F9A142E0016ADE5 /* Exceptions for "DoplankGoGo" folder in "DoplankGoGo" target */,
+			);
 			path = DoplankGoGo;
 			sourceTree = "<group>";
 		};
@@ -256,6 +288,7 @@
 				DEVELOPMENT_TEAM = 3BXSFA46X8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Doplank needs camera access to track your plank posture.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -288,6 +321,7 @@
 				DEVELOPMENT_TEAM = 3BXSFA46X8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Doplank needs camera access to track your plank posture.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

@@ -283,7 +283,7 @@ struct HomeView: View {
 
 						// SECTION 6: Recent Activity - Inline Hardcoded
 						if homeState == 1 {
-							VStack(spacing: 20) {
+							VStack(spacing: 12) {
 								HStack {
 									Text("Recent Activity")
 										.font(.title3).bold()
@@ -308,7 +308,7 @@ struct HomeView: View {
 							.padding(.horizontal)
 							.padding(.bottom, 120)
 						} else {
-							VStack(spacing: 20) {
+							VStack(spacing: 12) {
 								HStack {
 									Text("Recent Activity")
 										.font(.title3).bold()
@@ -461,8 +461,7 @@ struct HomeView: View {
 				// SECTION 7: Start Session Button
 				VStack {
 					Spacer()
-					Button {
-					} label: {
+					NavigationLink(destination: CameraView()) {
 						HStack(spacing: 8) {
 							Image(
 								systemName: "figure.strengthtraining.functional"

@@ -307,21 +307,6 @@ struct HistoryView: View {
 		.navigationTitle("History")
 		.navigationBarTitleDisplayMode(.large)
 		.background(Color.black)
-		.toolbar {
-			ToolbarItem(placement: .navigationBarTrailing) {
-				Button {
-					// Action: Start new session
-				} label: {
-					HStack(spacing: 6) {
-						Image(systemName: "bolt.fill")
-						Text("New Session")
-					}
-					.font(.subheadline).bold()
-				}
-				.buttonStyle(.bordered)
-				.tint(.green)
-			}
-		}
 		.preferredColorScheme(.dark)
 	}
 }
