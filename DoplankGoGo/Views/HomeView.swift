@@ -222,62 +222,30 @@ struct HomeView: View {
 						.clipShape(RoundedRectangle(cornerRadius: 24))
 						.padding(.horizontal)
 
-						// SECTION 5: Stats Grid (2x2) - Inline Hardcoded
+						// SECTION 5: Stats Grid (2x2)
 						LazyVGrid(
 							columns: [
 								GridItem(.flexible()), GridItem(.flexible()),
 							],
 							spacing: 16
 						) {
-							// Card 1: Day Streak
-							VStack(alignment: .leading, spacing: 12) {
-								HStack(spacing: 6) {
-									Image(systemName: "flame.fill")
-									Text("Day Streak")
-								}
-								.font(.caption).bold()
-								.foregroundStyle(.orange)
+							StatMetricCard(
+								title: "Day Streak",
+								iconName: "flame.fill",
+								value: homeState == 1 ? "-" : "32",
+								subtitle: homeState == 1 ? "Start today to\nbuild your streak." : "You're on fire! Keep the momentum going.",
+								tintColor: .orange,
+								valueColor: homeState == 1 ? .secondary : .primary
+							)
 
-								Text(homeState == 1 ? "-" : "32")
-									.font(.largeTitle).bold()
-									.foregroundStyle(
-										homeState == 1 ? .secondary : .primary
-									)
-								
-								Text(homeState == 1 ? "Start today to\nbuild your streak." : "You're on fire! Keep the momentum going.")
-									.font(.caption)
-									.foregroundStyle(.secondary)
-									.fixedSize(horizontal: false, vertical: true)
-							}
-							.frame(maxWidth: .infinity, alignment: .leading)
-							.padding(16)
-							.background(Color(.systemGray6))
-							.clipShape(RoundedRectangle(cornerRadius: 20))
-
-							// Card 2: Best Time
-							VStack(alignment: .leading, spacing: 12) {
-								HStack(spacing: 6) {
-									Image(systemName: "medal")
-									Text("Best Time")
-								}
-								.font(.caption).bold()
-								.foregroundStyle(.green)
-								
-								Text(homeState == 1 ? "-" : "3:12")
-									.font(.largeTitle).bold()
-									.foregroundStyle(
-										homeState == 1 ? .secondary : .primary
-									)
-								
-								Text(homeState == 1 ? "Push yourself to\nset a record." : "Your all-time record.\nReady to break it?")
-									.font(.caption)
-									.foregroundStyle(.secondary)
-									.fixedSize(horizontal: false, vertical: true)
-							}
-							.frame(maxWidth: .infinity, alignment: .leading)
-							.padding(16)
-							.background(Color(.systemGray6))
-							.clipShape(RoundedRectangle(cornerRadius: 20))
+							StatMetricCard(
+								title: "Best Time",
+								iconName: "medal",
+								value: homeState == 1 ? "-" : "3:12",
+								subtitle: homeState == 1 ? "Push yourself to\nset a record." : "Your all-time record.\nReady to break it?",
+								tintColor: .green,
+								valueColor: homeState == 1 ? .secondary : .primary
+							)
 						}
 						.padding(.horizontal)
 
@@ -291,19 +259,12 @@ struct HomeView: View {
 								}
 
 								VStack(spacing: 16) {
-									Image(systemName: "figure.run")
-										.font(.system(size: 40))
-										.foregroundStyle(.secondary)
-
-									Text(
-										"No activity yet.\nComplete your first session\nto see it here."
+									EmptyStateCard(
+										iconName: "figure.run",
+										title: "No activity yet.",
+										message: "Complete your first session\nto see it here."
 									)
-									.font(.subheadline)
-									.foregroundStyle(.secondary)
-									.multilineTextAlignment(.center)
 								}
-								.frame(maxWidth: .infinity)
-								.padding(.vertical, 40)
 							}
 							.padding(.horizontal)
 							.padding(.bottom, 120)
@@ -466,14 +427,10 @@ struct HomeView: View {
 							Image(
 								systemName: "figure.strengthtraining.functional"
 							)
-							Text("Start Session").font(.headline).bold()
+							Text("Start Session")
 						}
-						.frame(maxWidth: .infinity)
-						.padding(.vertical, 18)
-						.background(.orange)
-						.foregroundStyle(.white)
-						.clipShape(RoundedRectangle(cornerRadius: 20))
 					}
+					.primaryButtonStyle(color: .orange)
 					.padding(.horizontal)
 					.padding(.bottom, 10)
 				}

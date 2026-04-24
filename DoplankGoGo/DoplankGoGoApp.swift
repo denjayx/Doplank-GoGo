@@ -9,9 +9,12 @@ import SwiftUI
 
 @main
 struct DoplankGoGoApp: App {
+	@StateObject private var sessionResultStore = SessionResultStore()
+
     var body: some Scene {
         WindowGroup {
             HomeView()
+				.environmentObject(sessionResultStore)
 				.preferredColorScheme(.dark)
         }
 
