@@ -11,12 +11,19 @@ import SwiftUI
 struct DoplankGoGoApp: App {
 	@StateObject private var sessionResultStore = SessionResultStore()
 
+    // Flag onboarding — disimpan di UserDefaults agar hanya tampil sekali
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
+
     var body: some Scene {
         WindowGroup {
-            HomeView()
-				.environmentObject(sessionResultStore)
-				.preferredColorScheme(.dark)
+            if hasCompletedOnboarding {
+                HomeView()
+                    .environmentObject(sessionResultStore)
+                    .preferredColorScheme(.dark)
+            } else {
+                OnboardingContainerView()
+                    .environmentObject(sessionResultStore)
+            }
         }
-
     }
 }
