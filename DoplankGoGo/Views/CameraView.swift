@@ -25,9 +25,35 @@ struct CameraView: View {
 			SkeletonView(joints: viewModel.joints, cameraSize: viewModel.cameraFrameSize)
 				.ignoresSafeArea()
 
-			// Layer 2: On-screen tracking state instruction
-			TrackingInstructionOverlay(stateLabel: viewModel.trackingState.label)
+			// Layer 2: On-screen tracking state instruction (Removed, now in HUD)
+
+			// Layer 3: HUD Overlay
+			if showHUD {
+				VStack {
+					Spacer()
+					CameraHUD(
+						elapsedTime: viewModel.displayElapsedTime,
+						stateLabel: viewModel.trackingState.label,
+						currentMistakeLabel: viewModel.currentMistake?.displayText
+					)
+					.frame(maxWidth: .infinity)
+					.background {
+						UnevenRoundedRectangle(
+							topLeadingRadius: 40,
+							bottomLeadingRadius: 64,
+							bottomTrailingRadius: 64,
+							topTrailingRadius: 40
+						)
+							.fill(.ultraThinMaterial)
+							// Hapus .ignoresSafeArea(edges: .bottom) jika ingin bawahnya melayang (floating) dan terlihat melengkung
+							.ignoresSafeArea(edges: .bottom)
+					}
+				}
+				.transition(.move(edge: .bottom))
+				.zIndex(1)
+			}
 		}
+		.animation(.easeInOut, value: showHUD)
 		.toolbar(.hidden, for: .navigationBar)
 		.onAppear {
 			// Menyalakan kamera dan pass viewModel sebagai penerima frame
@@ -37,24 +63,7 @@ struct CameraView: View {
 			camera.stopSession()
 			viewModel.resetSession()
 		}
-		.sheet(isPresented: $showHUD) {
-			CameraHUD(
-				elapsedTime: viewModel.displayElapsedTime,
-				isRunning: viewModel.trackingState.isRunning,
-				currentMistakeLabel: viewModel.currentMistake?.displayText,
-				isStopping: isStopping,
-				onStop: handleStopSession,
-				onPause: {
-					// Dummy action for now
-				}
-			)
-				.presentationDetents([.height(160)])
-				.interactiveDismissDisabled()
-				.presentationBackground(.ultraThinMaterial)
-				.presentationBackgroundInteraction(.enabled(upThrough: .height(160)))
-				.presentationDragIndicator(.hidden)
-				.presentationCornerRadius(32)
-		}
+
 		.onChange(of: showHUD) { _, isPresented in
 			guard !isPresented else { return }
 			isStopping = false
@@ -110,22 +119,7 @@ struct CameraView: View {
 
 // MARK: - Subviews
 
-private struct TrackingInstructionOverlay: View {
-	let stateLabel: String
 
-	var body: some View {
-		VStack {
-			Text(stateLabel)
-				.font(.title2).bold()
-				.foregroundColor(.white)
-				.padding()
-				.background(Color.black.opacity(0.6))
-				.clipShape(Capsule())
-				.padding(.top, 40)
-			Spacer()
-		}
-	}
-}
 
 #Preview {
 	CameraView()
