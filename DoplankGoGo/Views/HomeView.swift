@@ -1,413 +1,102 @@
+import Charts
 import SwiftUI
 
 struct HomeView: View {
-	// 1 = baru install, 2 = belum plank hari ini, 3 = sudah plank hari ini
-	@State var homeState: Int
+	@EnvironmentObject var store: SessionResultStore
 
-	init(homeState: Int = 1) {
-		_homeState = State(initialValue: homeState)
+	// MARK: - Computed Properties
+
+	private var hasAnySession: Bool { !store.sessions.isEmpty }
+
+	private var todaySession: PlankSession? {
+		store.sessions.first { Calendar.current.isDateInToday($0.date) }
 	}
+
+	private var dayStreak: Int {
+		let cal = Calendar.current
+		var streak = 0
+		var checkDate = cal.startOfDay(for: Date())
+		while true {
+			guard
+				store.sessions.contains(where: {
+					cal.isDate($0.date, inSameDayAs: checkDate)
+				})
+			else { break }
+			streak += 1
+			guard let prev = cal.date(byAdding: .day, value: -1, to: checkDate)
+			else { break }
+			checkDate = prev
+		}
+		return streak
+	}
+
+	private var bestTime: TimeInterval {
+		store.sessions.map(\.duration).max() ?? 0
+	}
+
+	/// 7 total-duration values for the current week [Sun...Sat]
+	private var weeklyDurations: [Double] {
+		let cal = Calendar.current
+		let today = Date()
+		let weekday = cal.component(.weekday, from: today)
+		let startOfWeek = cal.date(
+			byAdding: .day,
+			value: -(weekday - 1),
+			to: cal.startOfDay(for: today)
+		)!
+		return (0..<7).map { offset in
+			guard
+				let day = cal.date(
+					byAdding: .day,
+					value: offset,
+					to: startOfWeek
+				)
+			else { return 0 }
+			return store.sessions
+				.filter { cal.isDate($0.date, inSameDayAs: day) }
+				.reduce(0) { $0 + $1.duration }
+		}
+	}
+
+	private var weeklyLongest: TimeInterval { weeklyDurations.max() ?? 0 }
+
+	/// Skala Y tetap: minimal 60 detik agar placeholder bar selalu terlihat meski belum ada data
+	private var yMax: Double { max(weeklyLongest, 60.0) }
+
+	private var weekRangeLabel: String {
+		let cal = Calendar.current
+		let today = Date()
+		let weekday = cal.component(.weekday, from: today)
+		let start = cal.date(byAdding: .day, value: -(weekday - 1), to: today)!
+		let end = cal.date(byAdding: .day, value: 6, to: start)!
+		let fmt = DateFormatter()
+		fmt.dateFormat = "d MMM"
+		let year = cal.component(.year, from: today)
+		return "\(fmt.string(from: start)) – \(fmt.string(from: end)) \(year)"
+	}
+
+	private func formatDuration(_ seconds: TimeInterval) -> String {
+		let m = Int(seconds) / 60
+		let s = Int(seconds) % 60
+		return String(format: "%d:%02d", m, s)
+	}
+
+	// MARK: - Body
 
 	var body: some View {
 		NavigationStack {
 			ZStack(alignment: .bottom) {
-				// Main Content
 				ScrollView {
 					VStack(spacing: 32) {
-
-						// SECTION 1: Header (Tap to toggle state!)
-						VStack(spacing: 4) {
-							Text("Today")
-								.font(.title3).bold()
-							Text("25 April 2026")
-								.font(.footnote)
-								.foregroundStyle(.secondary)
-						}
-						.padding(.top, 20)
-						.contentShape(Rectangle())  // Biar seluruh area bisa di-tap
-						.onTapGesture {
-							withAnimation(
-								.spring(response: 0.4, dampingFraction: 0.8)
-							) {
-								if homeState == 3 {
-									homeState = 1
-								} else {
-									homeState += 1
-								}
-							}
-						}
-
-						// SECTION 2: Score / Welcome / Ready
-						if homeState == 1 {
-							VStack(spacing: 8) {
-								Text("👋")
-									.font(.system(size: 80))
-								Text("Welcome!")
-									.font(.headline).bold()
-							}
-						} else if homeState == 2 {
-							VStack(spacing: 8) {
-								Text("💪")
-									.font(.system(size: 80))
-								Text("Ready?")
-									.font(.headline).bold()
-							}
-						} else {
-							VStack(spacing: 8) {
-								// Alasan Custom: .largeTitle (~34pt) tidak cukup besar. Desain butuh ~68pt
-								Text("93")
-									.font(.system(size: 80, weight: .black))
-									.foregroundStyle(.green)
-								Text("Score")
-									.font(.headline).bold()
-							}
-						}
-
-						// SECTION 3: Deskripsi / Ajakan
-						if homeState == 1 {
-							Text(
-								"Start your first plank session\nand track your progress here."
-							)
-							.font(.subheadline)
-							.foregroundStyle(.secondary)
-							.multilineTextAlignment(.center)
-							.padding(.horizontal, 40)
-						} else if homeState == 2 {
-							Text("You haven't planked today.\nLet's go! 🔥")
-								.font(.subheadline)
-								.foregroundStyle(.secondary)
-								.multilineTextAlignment(.center)
-								.padding(.horizontal, 40)
-						} else {
-							Text("43s of solid plank from\n59s total time")
-								.font(.subheadline)
-								.foregroundStyle(.secondary)
-								.multilineTextAlignment(.center)
-								.padding(.horizontal, 40)
-						}
-
-						// SECTION 4: Weekly Chart Card
-						VStack(spacing: 24) {
-							HStack {
-								VStack(alignment: .leading, spacing: 2) {
-									Text("This Week")
-										.font(.headline).bold()
-										.foregroundStyle(.white)
-									Text("19-25 Apr 2026")
-										.font(.caption)
-										.foregroundStyle(.white)
-								}
-								Spacer()
-								VStack(alignment: .trailing, spacing: 2) {
-									Text(homeState == 1 ? "--:--" : "03:21")
-										.font(.headline).bold()
-										.foregroundStyle(.white)
-									Text("Longest")
-										.font(.caption)
-										.foregroundStyle(.white)
-								}
-							}
-
-							// Bar Chart (7 Bars - Abu = background, Orange = value)
-							HStack(alignment: .bottom, spacing: 12) {
-								// Sun
-								VStack(spacing: 10) {
-									ZStack(alignment: .bottom) {
-										RoundedRectangle(cornerRadius: 20).fill(
-											Color.white.opacity(0.3)
-										).frame(width: 34, height: 100)
-										if homeState != 1 {
-											RoundedRectangle(cornerRadius: 20)
-												.fill(.white).frame(
-													width: 34,
-													height: 30
-												)
-										}
-									}
-									Text("Sun").font(.caption2)
-										.foregroundStyle(.white)
-								}
-								// Mon
-								VStack(spacing: 10) {
-									ZStack(alignment: .bottom) {
-										RoundedRectangle(cornerRadius: 20).fill(
-											Color.white.opacity(0.3)
-										).frame(width: 34, height: 100)
-										if homeState != 1 {
-											RoundedRectangle(cornerRadius: 20)
-												.fill(.white).frame(
-													width: 34,
-													height: 65
-												)
-										}
-									}
-									Text("Mon").font(.caption2)
-										.foregroundStyle(.white)
-								}
-								// Tue
-								VStack(spacing: 10) {
-									ZStack(alignment: .bottom) {
-										RoundedRectangle(cornerRadius: 20).fill(
-											Color.white.opacity(0.3)
-										).frame(width: 34, height: 100)
-										if homeState != 1 {
-											RoundedRectangle(cornerRadius: 20)
-												.fill(.white).frame(
-													width: 34,
-													height: 50
-												)
-										}
-									}
-									Text("Tue").font(.caption2)
-										.foregroundStyle(.white)
-								}
-								// Wed
-								VStack(spacing: 10) {
-									ZStack(alignment: .bottom) {
-										RoundedRectangle(cornerRadius: 20).fill(
-											Color.white.opacity(0.3)
-										).frame(width: 34, height: 100)
-										if homeState != 1 {
-											RoundedRectangle(cornerRadius: 20)
-												.fill(.white).frame(
-													width: 34,
-													height: 80
-												)
-										}
-									}
-									Text("Wed").font(.caption2)
-										.foregroundStyle(.white)
-								}
-								// Thu
-								VStack(spacing: 10) {
-									ZStack(alignment: .bottom) {
-										RoundedRectangle(cornerRadius: 20).fill(
-											Color.white.opacity(0.3)
-										).frame(width: 34, height: 100)
-										if homeState != 1 {
-											RoundedRectangle(cornerRadius: 20)
-												.fill(.white).frame(
-													width: 34,
-													height: 55
-												)
-										}
-									}
-									Text("Thu").font(.caption2)
-										.foregroundStyle(.white)
-								}
-								// Fri (belum ada data)
-								VStack(spacing: 10) {
-									ZStack(alignment: .bottom) {
-										RoundedRectangle(cornerRadius: 20).fill(
-											Color.white.opacity(0.3)
-										).frame(width: 34, height: 100)
-									}
-									Text("Fri").font(.caption2)
-										.foregroundStyle(.white)
-								}
-								// Sat (belum ada data)
-								VStack(spacing: 10) {
-									ZStack(alignment: .bottom) {
-										RoundedRectangle(cornerRadius: 20).fill(
-											Color.white.opacity(0.3)
-										).frame(width: 34, height: 100)
-									}
-									Text("Sat").font(.caption2)
-										.foregroundStyle(.white)
-								}
-							}
-						}
-						.padding(20)
-						.background(.orange)
-						.clipShape(RoundedRectangle(cornerRadius: 24))
-						.padding(.horizontal)
-
-						// SECTION 5: Stats Grid (2x2)
-						LazyVGrid(
-							columns: [
-								GridItem(.flexible()), GridItem(.flexible()),
-							],
-							spacing: 16
-						) {
-							StatMetricCard(
-								title: "Day Streak",
-								iconName: "flame.fill",
-								value: homeState == 1 ? "-" : "32",
-								subtitle: homeState == 1 ? "Start today to\nbuild your streak." : "You're on fire! Keep the momentum going.",
-								tintColor: .orange,
-								valueColor: homeState == 1 ? .secondary : .primary
-							)
-
-							StatMetricCard(
-								title: "Best Time",
-								iconName: "medal",
-								value: homeState == 1 ? "-" : "3:12",
-								subtitle: homeState == 1 ? "Push yourself to\nset a record." : "Your all-time record.\nReady to break it?",
-								tintColor: .green,
-								valueColor: homeState == 1 ? .secondary : .primary
-							)
-						}
-						.padding(.horizontal)
-
-						// SECTION 6: Recent Activity - Inline Hardcoded
-						if homeState == 1 {
-							VStack(spacing: 12) {
-								HStack {
-									Text("Recent Activity")
-										.font(.title3).bold()
-									Spacer()
-								}
-
-								VStack(spacing: 16) {
-									EmptyStateCard(
-										iconName: "figure.run",
-										title: "No activity yet.",
-										message: "Complete your first session\nto see it here."
-									)
-								}
-							}
-							.padding(.horizontal)
-							.padding(.bottom, 120)
-						} else {
-							VStack(spacing: 12) {
-								HStack {
-									Text("Recent Activity")
-										.font(.title3).bold()
-									Spacer()
-									NavigationLink(destination: HistoryView()) {
-										Image(systemName: "clock.arrow.circlepath")
-											.font(.footnote)
-										Text("History")
-									}
-									.font(.subheadline).bold()
-									.foregroundStyle(.orange)
-								}
-
-								// Row 1: Today
-								HStack(spacing: 16) {
-									Text("90s")
-										.font(.body.bold())
-										.frame(width: 44, height: 44)
-										.background(Color(.systemGray5))
-										.clipShape(Circle())
-
-									VStack(alignment: .leading, spacing: 6) {
-										Text("Today")
-											.font(.subheadline).bold()
-										Text("03:00PM")
-											.font(.caption)
-											.foregroundStyle(.secondary)
-										ZStack(alignment: .leading) {
-											Capsule().fill(Color(.systemGray5))
-												.frame(height: 4)
-											Capsule().fill(.green).frame(
-												width: 90,
-												height: 4
-											)  // 75% width
-										}
-									}
-									Spacer()
-									VStack(alignment: .trailing, spacing: 6) {
-										HStack(spacing: 4) {
-											Text("1 Correction").font(.caption2)
-												.foregroundStyle(.secondary)
-											Image(systemName: "chevron.right")
-												.font(.caption2)
-												.foregroundStyle(.secondary)
-										}
-										Text("98").font(.caption).bold()
-											.foregroundStyle(.green)
-									}
-								}
-								.padding(16).background(Color(.systemGray6))
-								.clipShape(RoundedRectangle(cornerRadius: 20))
-
-								// Row 2: Yesterday
-								HStack(spacing: 16) {
-									Text("90s")
-										.font(.body)
-										.fontWeight(.bold)
-										.frame(width: 44, height: 44)
-										.background(Color(.systemGray5))
-										.clipShape(Circle())
-
-									VStack(alignment: .leading, spacing: 6) {
-										Text("Yesterday")
-											.font(.subheadline).bold()
-										Text("03:00PM")
-											.font(.caption)
-											.foregroundStyle(.secondary)
-										ZStack(alignment: .leading) {
-											Capsule().fill(Color(.systemGray5))
-												.frame(height: 4)
-											Capsule().fill(.green).frame(
-												width: 102,
-												height: 4
-											)  // 85% width
-										}
-									}
-									Spacer()
-									VStack(alignment: .trailing, spacing: 6) {
-										HStack(spacing: 4) {
-											Text("1 Correction").font(.caption2)
-												.foregroundStyle(.secondary)
-											Image(systemName: "chevron.right")
-												.font(.caption2)
-												.foregroundStyle(.secondary)
-										}
-										Text("98").font(.caption).bold()
-											.foregroundStyle(.green)
-									}
-								}
-								.padding(16).background(Color(.systemGray6))
-								.clipShape(RoundedRectangle(cornerRadius: 20))
-
-								// Row 3: Mon, 18 April 2026
-								HStack(spacing: 16) {
-									Text("90s")
-										.font(.body.bold())
-										.frame(width: 44, height: 44)
-										.background(Color(.systemGray5))
-										.clipShape(Circle())
-
-									VStack(alignment: .leading, spacing: 6) {
-										Text("Mon, 18 April 2026")
-											.font(.subheadline).bold()
-										Text("03:00PM")
-											.font(.caption)
-											.foregroundStyle(.secondary)
-										ZStack(alignment: .leading) {
-											Capsule().fill(Color(.systemGray5))
-												.frame(height: 4)
-											Capsule().fill(.green).frame(
-												width: 102,
-												height: 4
-											)  // 85% width
-										}
-									}
-									Spacer()
-									VStack(alignment: .trailing, spacing: 6) {
-										HStack(spacing: 4) {
-											Text("1 Correction").font(.caption2)
-												.foregroundStyle(.secondary)
-											Image(systemName: "chevron.right")
-												.font(.caption2)
-												.foregroundStyle(.secondary)
-										}
-										Text("98").font(.caption).bold()
-											.foregroundStyle(.green)
-									}
-								}
-								.padding(16).background(Color(.systemGray6))
-								.clipShape(RoundedRectangle(cornerRadius: 20))
-							}
-							.padding(.horizontal)
-							.padding(.bottom, 120)
-						}
+						headerSection
+						heroSection
+						weeklyChartSection
+						statsGridSection
+						recentActivitySection
 					}
 				}
 
-				// Gradien penutup bawah (Cara agresif: VStack + Spacer + IgnoresSafeArea)
+				// Bottom gradient fade
 				VStack {
 					Spacer()
 					LinearGradient(
@@ -419,7 +108,7 @@ struct HomeView: View {
 				}
 				.ignoresSafeArea()
 
-				// SECTION 7: Start Session Button
+				// Start Session Button
 				VStack {
 					Spacer()
 					NavigationLink(destination: CameraView()) {
@@ -438,19 +127,240 @@ struct HomeView: View {
 			.background(Color.black)
 		}
 	}
+
+	// MARK: - Header
+
+	private var headerSection: some View {
+		VStack(spacing: 4) {
+			Text("Today")
+				.font(.title3).bold()
+			Text(Date(), format: .dateTime.day().month(.wide).year())
+				.font(.footnote)
+				.foregroundStyle(.secondary)
+		}
+		.padding(.top, 20)
+	}
+
+	// MARK: - Hero
+
+	@ViewBuilder
+	private var heroSection: some View {
+		if let session = todaySession {
+			VStack(spacing: 8) {
+				Text("\(session.score)")
+					.font(.system(size: 80, weight: .black))
+					.foregroundStyle(session.rating.color)
+				Text("Score")
+					.font(.headline).bold()
+				Text(
+					"\(Int(session.perfectDuration))s of solid plank from \(Int(session.duration))s total time"
+				)
+				.font(.subheadline)
+				.foregroundStyle(.secondary)
+				.multilineTextAlignment(.center)
+				.padding(.horizontal, 40)
+			}
+		} else if hasAnySession {
+			VStack(spacing: 8) {
+				Text("💪")
+					.font(.system(size: 80))
+				Text("Ready?")
+					.font(.headline).bold()
+				Text("You haven't planked today.\nLet's go! 🔥")
+					.font(.subheadline)
+					.foregroundStyle(.secondary)
+					.multilineTextAlignment(.center)
+					.padding(.horizontal, 40)
+			}
+		} else {
+			VStack(spacing: 8) {
+				Text("👋")
+					.font(.system(size: 80))
+				Text("Welcome!")
+					.font(.headline).bold()
+				Text(
+					"Start your first plank session\nand track your progress here."
+				)
+				.font(.subheadline)
+				.foregroundStyle(.secondary)
+				.multilineTextAlignment(.center)
+				.padding(.horizontal, 40)
+			}
+		}
+	}
+
+	// MARK: - Weekly Chart
+
+	private struct WeekDay: Identifiable {
+		let id = UUID()
+		let label: String
+		let duration: Double
+	}
+
+	private var weekDays: [WeekDay] {
+		let labels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+		return zip(labels, weeklyDurations).map {
+			WeekDay(label: $0, duration: $1)
+		}
+	}
+
+	private var weeklyChartSection: some View {
+		VStack(spacing: 16) {
+			HStack {
+				VStack(alignment: .leading, spacing: 2) {
+					Text("This Week")
+						.font(.headline).bold()
+						.foregroundStyle(.white)
+					Text(weekRangeLabel)
+						.font(.caption)
+						.foregroundStyle(.white.opacity(0.7))
+				}
+				Spacer()
+				VStack(alignment: .trailing, spacing: 2) {
+					Text(
+						weeklyLongest > 0
+							? formatDuration(weeklyLongest) : "--:--"
+					)
+					.font(.headline).bold()
+					.foregroundStyle(.white)
+					Text("Longest")
+						.font(.caption)
+						.foregroundStyle(.white.opacity(0.7))
+				}
+			}
+
+			Chart(weekDays) { day in
+				// Placeholder bar — putih tipis, selalu penuh tinggi
+				RectangleMark(
+					x: .value("Day", day.label),
+					yStart: .value("", 0),
+					yEnd: .value("", yMax)
+				)
+				.foregroundStyle(Color.white.opacity(0.15))
+				// Value bar — putih solid, di atas placeholder
+				BarMark(
+					x: .value("Day", day.label),
+					y: .value("Duration", day.duration)
+				)
+				.foregroundStyle(.white)
+				.cornerRadius(6)
+			}
+			.chartYScale(domain: 0...yMax)
+			.chartXAxis {
+				AxisMarks(values: .automatic) { _ in
+					AxisValueLabel()
+						.foregroundStyle(.white.opacity(0.8))
+						.font(.caption2)
+				}
+			}
+			.chartYAxis(.hidden)
+			.chartPlotStyle { plot in plot.background(.clear) }
+			.frame(height: 100)
+		}
+		.padding(20)
+		.background(.orange)
+		.clipShape(RoundedRectangle(cornerRadius: 24))
+		.padding(.horizontal)
+	}
+
+	// MARK: - Stats Grid
+
+	private var statsGridSection: some View {
+		LazyVGrid(
+			columns: [GridItem(.flexible()), GridItem(.flexible())],
+			spacing: 16
+		) {
+			StatMetricCard(
+				title: "Day Streak",
+				iconName: "flame.fill",
+				value: hasAnySession ? "\(dayStreak)" : "-",
+				subtitle: hasAnySession
+					? "You're on fire! Keep the momentum going."
+					: "Start today to\nbuild your streak.",
+				tintColor: .orange,
+				valueColor: hasAnySession ? .primary : .secondary
+			)
+			StatMetricCard(
+				title: "Best Time",
+				iconName: "medal",
+				value: hasAnySession ? formatDuration(bestTime) : "-",
+				subtitle: hasAnySession
+					? "Your all-time record.\nReady to break it?"
+					: "Push yourself to\nset a record.",
+				tintColor: .green,
+				valueColor: hasAnySession ? .primary : .secondary
+			)
+		}
+		.padding(.horizontal)
+	}
+
+	// MARK: - Recent Activity
+
+	private var recentActivitySection: some View {
+		VStack(spacing: 12) {
+			HStack {
+				Text("Recent Activity")
+					.font(.title3).bold()
+				Spacer()
+				if hasAnySession {
+					NavigationLink(destination: HistoryView()) {
+						HStack(spacing: 4) {
+							Image(systemName: "clock.arrow.circlepath").font(
+								.footnote
+							)
+							Text("History")
+						}
+					}
+					.font(.subheadline).bold()
+					.foregroundStyle(.orange)
+				}
+			}
+
+			if store.sessions.isEmpty {
+				EmptyStateCard(
+					iconName: "figure.run",
+					title: "No activity yet.",
+					message: "Complete your first session\nto see it here."
+				)
+			} else {
+				let todaySessions = store.sessions.filter { Calendar.current.isDateInToday($0.date) }
+				if todaySessions.isEmpty {
+					EmptyStateCard(
+						iconName: "figure.run",
+						title: "No activity today.",
+						message: "Start a session to see your progress here."
+					)
+				} else {
+					VStack(spacing: 12) {
+						ForEach(Array(todaySessions.prefix(5))) { session in
+							NavigationLink(destination: SessionDetailView(session: session)) {
+								SessionRowView(session: session)
+							}
+							.buttonStyle(.plain)
+						}
+					}
+				}
+			}
+		}
+		.padding(.horizontal)
+		.padding(.bottom, 120)
+	}
 }
 
-#Preview("1: First Install") {
-	HomeView(homeState: 1)
+
+
+// MARK: - Previews
+
+#Preview("Empty State") {
+	HomeView()
+		.environmentObject(SessionResultStore())
 		.preferredColorScheme(.dark)
 }
 
-#Preview("2: No Session Today") {
-	HomeView(homeState: 2)
-		.preferredColorScheme(.dark)
-}
-
-#Preview("3: Has Data") {
-	HomeView(homeState: 3)
+#Preview("Has Sessions") {
+	let store = SessionResultStore()
+	PlankSession.samples.forEach { store.add($0) }
+	return HomeView()
+		.environmentObject(store)
 		.preferredColorScheme(.dark)
 }

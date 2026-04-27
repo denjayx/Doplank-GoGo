@@ -54,14 +54,13 @@ struct HistoryView: View {
 					)
 					.padding(.horizontal)
 				} else {
-					LazyVStack(spacing: 1) {
+					LazyVStack(spacing: 12) {
 						ForEach(sessions) { session in
 							NavigationLink(destination: SessionDetailView(session: session)) {
-								SessionListItem(session: session)
+								SessionRowView(session: session)
 							}
 						}
 					}
-					.clipShape(RoundedRectangle(cornerRadius: 20))
 					.padding(.horizontal)
 					.buttonStyle(.plain)
 				}

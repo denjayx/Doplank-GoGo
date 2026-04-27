@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - Plank Session Model
 
-struct PlankSession: Identifiable {
-	let id = UUID()
+struct PlankSession: Identifiable, Codable {
+	var id: UUID = UUID()
 	let date: Date
 	let duration: TimeInterval
 	let perfectDuration: TimeInterval
@@ -24,16 +24,42 @@ struct PlankSession: Identifiable {
 
 // MARK: - Plank Mistake Model
 
-struct PlankMistake: Identifiable {
-	let id = UUID()
+struct PlankMistake: Identifiable, Codable {
+	var id: UUID = UUID()
 	let timestamp: TimeInterval
 	let label: String
-	let thumbnail: UIImage?
+	var thumbnail: UIImage?
+
+	enum CodingKeys: String, CodingKey {
+		case id, timestamp, label
+	}
+
+	init(id: UUID = UUID(), timestamp: TimeInterval, label: String, thumbnail: UIImage? = nil) {
+		self.id = id
+		self.timestamp = timestamp
+		self.label = label
+		self.thumbnail = thumbnail
+	}
+
+	init(from decoder: Decoder) throws {
+		let container = try decoder.container(keyedBy: CodingKeys.self)
+		id = try container.decode(UUID.self, forKey: .id)
+		timestamp = try container.decode(TimeInterval.self, forKey: .timestamp)
+		label = try container.decode(String.self, forKey: .label)
+		thumbnail = nil
+	}
+
+	func encode(to encoder: Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encode(id, forKey: .id)
+		try container.encode(timestamp, forKey: .timestamp)
+		try container.encode(label, forKey: .label)
+	}
 }
 
 // MARK: - Session Rating Enum
 
-enum SessionRating: String {
+enum SessionRating: String, Codable {
 	case excellent = "Excellent"
 	case good      = "Good"
 	case fair      = "Fair"
