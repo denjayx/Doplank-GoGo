@@ -8,8 +8,32 @@ struct HomeView: View {
 
 	private var hasAnySession: Bool { !store.sessions.isEmpty }
 
-	private var todaySession: PlankSession? {
-		store.sessions.first { Calendar.current.isDateInToday($0.date) }
+	private var todaySessions: [PlankSession] {
+		store.sessions.filter { Calendar.current.isDateInToday($0.date) }
+	}
+
+	private var todayAverageScore: Int {
+		guard !todaySessions.isEmpty else { return 0 }
+		let totalScore = todaySessions.reduce(0) { $0 + $1.score }
+		return Int((Double(totalScore) / Double(todaySessions.count)).rounded())
+	}
+
+	private var todayTotalPerfectDuration: TimeInterval {
+		todaySessions.reduce(0) { $0 + $1.perfectDuration }
+	}
+
+	private var todayTotalDuration: TimeInterval {
+		todaySessions.reduce(0) { $0 + $1.duration }
+	}
+
+	private var todayRatingColor: Color {
+		let score = todayAverageScore
+		switch score {
+		case 95...100: return .green
+		case 90..<95:  return .mint
+		case 80..<90:  return .yellow
+		default:       return .red
+		}
 	}
 
 	private var dayStreak: Int {
@@ -145,15 +169,15 @@ struct HomeView: View {
 
 	@ViewBuilder
 	private var heroSection: some View {
-		if let session = todaySession {
+		if !todaySessions.isEmpty {
 			VStack(spacing: 8) {
-				Text("\(session.score)")
-					.font(.system(size: 80, weight: .black))
-					.foregroundStyle(session.rating.color)
-				Text("Score")
+				Text("\(todayAverageScore)")
+					.font(.system(size: 80, weight: .bold, design: .rounded))
+					.foregroundStyle(todayRatingColor)
+				Text("Today's Avg Score")
 					.font(.headline).bold()
 				Text(
-					"\(Int(session.perfectDuration))s of solid plank from \(Int(session.duration))s total time"
+					"\(Int(todayTotalPerfectDuration))s of solid plank from \(Int(todayTotalDuration))s total time today"
 				)
 				.font(.subheadline)
 				.foregroundStyle(.secondary)
@@ -258,7 +282,7 @@ struct HomeView: View {
 			.frame(height: 100)
 		}
 		.padding(20)
-		.background(.orange)
+		.background(.white.opacity(0.1))
 		.clipShape(RoundedRectangle(cornerRadius: 24))
 		.padding(.horizontal)
 	}
@@ -323,7 +347,9 @@ struct HomeView: View {
 					message: "Complete your first session\nto see it here."
 				)
 			} else {
-				let todaySessions = store.sessions.filter { Calendar.current.isDateInToday($0.date) }
+				let todaySessions = store.sessions.filter {
+					Calendar.current.isDateInToday($0.date)
+				}
 				if todaySessions.isEmpty {
 					EmptyStateCard(
 						iconName: "figure.run",
@@ -333,7 +359,9 @@ struct HomeView: View {
 				} else {
 					VStack(spacing: 12) {
 						ForEach(Array(todaySessions.prefix(5))) { session in
-							NavigationLink(destination: SessionDetailView(session: session)) {
+							NavigationLink(
+								destination: SessionDetailView(session: session)
+							) {
 								SessionRowView(session: session)
 							}
 							.buttonStyle(.plain)
@@ -346,8 +374,6 @@ struct HomeView: View {
 		.padding(.bottom, 120)
 	}
 }
-
-
 
 // MARK: - Previews
 

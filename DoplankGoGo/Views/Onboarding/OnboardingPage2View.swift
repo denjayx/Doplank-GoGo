@@ -58,7 +58,7 @@ struct OnboardingPage2View: View {
                     StepRow(
                         iconName: "iphone",
                         title: "Position your phone",
-                        description: "Place your phone 1.5–2m away, portrait mode, camera beside you."
+                        description: "Place your phone 2–3m away, portrait mode, camera beside you."
                     )
 
                     stepSeparator
@@ -114,7 +114,7 @@ struct OnboardingPage2View: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 56)
-                        .background(Color(white: 0.18))
+						.background(.orange)
                         .clipShape(Capsule())
                 }
                 .padding(.horizontal, 24)

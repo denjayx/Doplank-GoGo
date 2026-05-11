@@ -14,6 +14,7 @@ struct CameraView: View {
 	@State private var pendingCompletedSession: PlankSession?
 	@State private var shouldDismissAfterHUDCloses = false
 	@State private var isStopping = false
+	@State private var showPausedAlert = false
 
 	var body: some View {
 		ZStack {
@@ -80,9 +81,22 @@ struct CameraView: View {
 			}
 		}
 		.onChange(of: viewModel.trackingState) { _, newState in
+			if case .paused = newState {
+				showPausedAlert = true
+			} else {
+				showPausedAlert = false
+			}
+
 			if case .ended = newState, !isStopping {
 				handleStopSession()
 			}
+		}
+		.alert("Session Paused", isPresented: $showPausedAlert) {
+			Button("End Session", role: .destructive) {
+				handleStopSession()
+			}
+		} message: {
+			Text("Ready to wrap up? End your session here, or get back into position to resume.")
 		}
 		.fullScreenCover(item: $completedSession) { session in
 			NavigationStack {
